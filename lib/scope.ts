@@ -118,7 +118,7 @@ export async function draftClientReply(
 
   const completion = await groq.chat.completions.create({
     model: "llama-3.3-70b-versatile",
-    temperature: 0.4, // a little warmth; the verdict itself stays at 0
+    temperature: 0.4,
     messages: [
       { role: "system", content: REPLY_PROMPT },
       { role: "user", content: context },

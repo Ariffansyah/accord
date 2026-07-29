@@ -186,12 +186,17 @@ export async function saveSettings(form: FormData) {
     throw new Error("Hourly rate must be a positive number");
   }
 
-  const { error } = await supabase.from("settings").update({
-    business_name: text(form, "business_name"),
-    hourly_rate: rate,
-    currency: required(form, "currency", "Currency").toUpperCase().slice(0, 3),
-    updated_at: new Date().toISOString(),
-  }).eq("id", true);
+  const { error } = await supabase
+    .from("settings")
+    .update({
+      business_name: text(form, "business_name"),
+      hourly_rate: rate,
+      currency: required(form, "currency", "Currency")
+        .toUpperCase()
+        .slice(0, 3),
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", true);
 
   if (error) throw new Error(`Could not save settings: ${error.message}`);
   revalidatePath("/settings");
