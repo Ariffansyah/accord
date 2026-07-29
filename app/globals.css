@@ -7,6 +7,16 @@
   --color-flag: #f59e0b;
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --animate-indeterminate: accord-indeterminate 1.2s ease-in-out infinite;
+}
+
+@keyframes accord-indeterminate {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
 }
 
 body {

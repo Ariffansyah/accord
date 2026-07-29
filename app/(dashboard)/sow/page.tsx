@@ -1,4 +1,5 @@
-import { FileText, Trash2, Upload } from "lucide-react";
+import Link from "next/link";
+import { CircleCheck, FileText, Trash2, TriangleAlert, X } from "lucide-react";
 import {
   PageHeader,
   Card,
@@ -9,6 +10,8 @@ import {
 import { createProject, deleteProject, ingestSow } from "@/app/actions";
 import { supabase } from "@/lib/supabase";
 import { getProjects } from "@/lib/queries";
+import { IngestSubmit } from "@/components/ingest-submit";
+import { PdfPicker } from "@/components/pdf-picker";
 
 async function getChunkCounts(): Promise<Record<string, number>> {
   const { data, error } = await supabase
@@ -23,11 +26,13 @@ async function getChunkCounts(): Promise<Record<string, number>> {
   return counts;
 }
 
-export default async function SowLibraryPage() {
-  const [projects, counts] = await Promise.all([
-    getProjects(),
-    getChunkCounts(),
-  ]);
+export default async function SowLibraryPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ indexed?: string; source?: string }>;
+}) {
+  const [{ indexed: justIndexed, source }, projects, counts] =
+    await Promise.all([searchParams, getProjects(), getChunkCounts()]);
 
   const indexed = projects.filter((p) => counts[p.id]).length;
 
@@ -45,9 +50,44 @@ export default async function SowLibraryPage() {
         </div>
       </PageHeader>
 
+      {justIndexed && (
+        <div className="px-4 pt-5 md:px-8">
+          <div
+            role="status"
+            className="flex items-start gap-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
+          >
+            <CircleCheck className="mt-px size-4 shrink-0 text-emerald-600" />
+            <p className="flex-1 leading-relaxed">
+              Indexed <strong>{justIndexed}</strong> clause
+              {justIndexed === "1" ? "" : "s"}
+              {source ? ` from ${source}` : ""}. Accord will quote these back
+              when it scores new requests.
+            </p>
+            <Link
+              href="/sow"
+              aria-label="Dismiss notification"
+              className="-m-1 rounded p-1 text-emerald-700 hover:bg-emerald-100"
+            >
+              <X className="size-4" />
+            </Link>
+          </div>
+        </div>
+      )}
+
       <div className="grid gap-6 px-4 py-5 md:px-8 md:py-6 lg:grid-cols-[1fr_22rem]">
         <div className="space-y-6">
           <Card title="Add a Statement of Work">
+            {!projects.length && (
+              <div className="mb-5 flex items-start gap-3 rounded-lg bg-flag/10 px-4 py-3 text-sm text-amber-900 ring-1 ring-flag/30 ring-inset">
+                <TriangleAlert className="mt-px size-4 shrink-0 text-flag" />
+                <p className="leading-relaxed">
+                  A contract has to belong to a project, and you do not have one
+                  yet. Create a project on the right first. Until then this form
+                  stays disabled and the button will not respond.
+                </p>
+              </div>
+            )}
+
             <form action={ingestSow} className="space-y-5">
               <div>
                 <label className={labelClass} htmlFor="project_id">
@@ -72,31 +112,7 @@ export default async function SowLibraryPage() {
                 </select>
               </div>
 
-              <div>
-                <label className={labelClass} htmlFor="pdf">
-                  Upload the signed PDF
-                </label>
-                <label
-                  htmlFor="pdf"
-                  className="flex cursor-pointer items-center gap-3 rounded-lg border border-dashed border-slate-300 bg-slate-50/60 px-4 py-4 transition-colors hover:border-accord hover:bg-accord/5"
-                >
-                  <Upload className="size-5 shrink-0 text-slate-400" />
-                  <span className="min-w-0 text-sm">
-                    <span className="font-medium">Choose a PDF</span>
-                    <span className="mt-0.5 block text-xs leading-relaxed text-slate-500">
-                      Accord reads the text and discards the file. Nothing is
-                      stored except the clauses themselves. 10 MB maximum.
-                    </span>
-                  </span>
-                  <input
-                    id="pdf"
-                    name="pdf"
-                    type="file"
-                    accept="application/pdf"
-                    className="sr-only"
-                  />
-                </label>
-              </div>
+              <PdfPicker />
 
               <div className="flex items-center gap-3">
                 <span className="h-px flex-1 bg-slate-200" />
@@ -119,24 +135,7 @@ export default async function SowLibraryPage() {
                 />
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 pt-4">
-                <label className="flex items-center gap-2 text-sm text-slate-600">
-                  <input
-                    type="checkbox"
-                    name="replace"
-                    defaultChecked
-                    className="size-4 rounded border-slate-300 text-accord focus:ring-accord"
-                  />
-                  Replace this project&apos;s existing SOW
-                </label>
-                <button
-                  type="submit"
-                  disabled={!projects.length}
-                  className={primaryButtonClass}
-                >
-                  Index Contract
-                </button>
-              </div>
+              <IngestSubmit disabled={!projects.length} />
             </form>
           </Card>
 

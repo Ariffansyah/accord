@@ -98,7 +98,15 @@ export async function ingestSow(form: FormData) {
   );
 
   if (error) throw new Error(`Could not store SOW: ${error.message}`);
+
   revalidatePath("/sow");
+  revalidatePath("/");
+
+  const source =
+    upload instanceof File && upload.size > 0 ? upload.name : "pasted text";
+  redirect(
+    `/sow?indexed=${chunks.length}&source=${encodeURIComponent(source)}`,
+  );
 }
 
 export async function submitRequest(form: FormData) {
